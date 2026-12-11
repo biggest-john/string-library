@@ -3,16 +3,14 @@
 
 #include <stddef.h>
 
-// cap includes the c-string sentinal character.
-typedef struct String{
-    char *str;
-    size_t len;
-    size_t cap;
-}String;
+//opaque; defined fully within j_string.c
+typedef struct String String; 
 
-String str_init(size_t cap); // meant for creating a new string object of a specified length
-String str_from(size_t cap, char *str); // this is meant to create a string object from an already existing C string 
-void str_destroy(String *str_obj); // to release heap memory and also re-initialize the len and cap variables
-size_t str_len(String str_obj); // to query the lenght of a string object
+static String str_init(size_t cap); // meant for creating a new string object of a specified length
+String* str_from(size_t cap, char *str); // this is meant to create a string object from an already existing C string 
+int str_destroy(String **str_obj); // to release heap memory and also re-initialize the len and cap variables
+int str_len(String *str_obj); // query string lenght
+int str_cap(String *str_obj); // query string capacity
+int  str_is_empty(String *str_obj); // 
 
 #endif
