@@ -38,7 +38,7 @@ String* str_from(size_t cap, char *src){
     String *local_str = str_init(cap);
     if (local_str->str != NULL && local_str->cap > 0){
         size_t i = 0;
-        while(src[i] != '\0' && i < cap-1){
+        while(src[i] != '\0' && cap > i+1){
             local_str->str[i] = src[i];
             i++;
         }  
@@ -103,7 +103,7 @@ char* str_cstr(String *str_obj){
     return str_obj->str;
 }
 
-int get_char(String *str_obj, int index, char *output_slot){
+int get_char(String *str_obj, size_t index, char *output_slot){
     // places the value at index in the pointer passed in. 
     if(!output_slot || !str_obj){
         return -1; 
@@ -112,6 +112,20 @@ int get_char(String *str_obj, int index, char *output_slot){
         *output_slot = (str_obj->str)[index];
         return 0;
     }
+}
+
+int str_reserve(String *str_obj, size_t min_cap){
+    //min_cap = len + new_needed_size + '\0'
+    if (!str_obj) return -1;
+    if(min_cap > str_obj->cap){
+        // ensure realloc success and ensure graceful failure
+        char *new_str = realloc(str_obj->str, min_cap);
+        if (!new_str) return -2;
+        str_obj->str = new_str;
+        new_str = NULL; // avoid mistakes later on. 
+        str_obj->cap = min_cap;
+    }
+    return 0;
 }
 
 int str_clear(String *str_obj){
@@ -123,9 +137,9 @@ int str_clear(String *str_obj){
 }
 int str_append_cstr(String *str_obj, char *cstr){
     // loop based extensively on null terminated c-string as source string
-    if(!str_obj || !cstr) return -1; 
-    while(str_obj->len < (str_obj->cap-1)){
-        if(*cstr != '\0')   (str_obj->str)[str_obj->len++] = *(cstr++); // ask if no unexpected behavour
+    if(!str_obj || !cstr || !str_obj->str) return -1; 
+    while((str_obj->len+1) < str_obj->cap){
+        if(*cstr != '\0')   (str_obj->str)[str_obj->len++] = *(cstr++); // check if no unexpected behavour
         else break;
     }
     str_obj->str[str_obj->len] = '\0';
