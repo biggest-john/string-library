@@ -46,6 +46,8 @@ String* str_from(size_t cap, char *src){
         local_str->len = i;
         return local_str;
     }
+    free(local_str);
+    local_str = NULL;
     return NULL;
 }
 
@@ -82,7 +84,7 @@ int str_len(String *str_obj){
 int str_cap(String *str_obj){
     if (str_obj != NULL){
         if(str_obj->str != NULL){
-            return str_obj->len;
+            return str_obj->cap;
         }
     }
     return -1;
@@ -94,4 +96,38 @@ int str_is_empty(String *str_obj){
     }
 
     return (str_obj->len == 0) ? 1 : 0;
+}
+
+char* str_cstr(String *str_obj){
+    // return single pointer to null terminated string for printing
+    return str_obj->str;
+}
+
+int get_char(String *str_obj, int index, char *output_slot){
+    // places the value at index in the pointer passed in. 
+    if(!output_slot || !str_obj){
+        return -1; 
+    }
+    if(index < str_obj->len){
+        *output_slot = (str_obj->str)[index];
+        return 0;
+    }
+}
+
+int str_clear(String *str_obj){
+    if(!str_obj) return -1;
+    // just set the start value to be '\0'
+    (str_obj->str)[0] = '\0';
+    str_obj->len = 0;
+    return 0;
+}
+int str_append_cstr(String *str_obj, char *cstr){
+    // loop based extensively on null terminated c-string as source string
+    if(!str_obj || !cstr) return -1; 
+    while(str_obj->len < (str_obj->cap-1)){
+        if(*cstr != '\0')   (str_obj->str)[str_obj->len++] = *(cstr++); // ask if no unexpected behavour
+        else break;
+    }
+    str_obj->str[str_obj->len] = '\0';
+    return 0;
 }
