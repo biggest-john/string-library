@@ -1,4 +1,5 @@
 #include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include "./j_string.h"
@@ -28,6 +29,13 @@ static String* str_init(size_t cap){
         }
     }
     return j_str;
+}
+
+static int cstr_len(char *src){
+    if(!src) return -1;
+    size_t len = 0;
+    while (src[len] != '\0') len++;
+    return len;
 }
 
 String* str_from(size_t cap, char *src){
@@ -115,7 +123,7 @@ int get_char(String *str_obj, size_t index, char *output_slot){
 }
 
 int str_reserve(String *str_obj, size_t min_cap){
-    //min_cap = len + new_needed_size + '\0'
+    //min_cap = len + new_needed_size + 1
     if (!str_obj) return -1;
     if(min_cap > str_obj->cap){
         // ensure realloc success and ensure graceful failure
@@ -135,13 +143,44 @@ int str_clear(String *str_obj){
     str_obj->len = 0;
     return 0;
 }
-int str_append_cstr(String *str_obj, char *cstr){
-    // loop based extensively on null terminated c-string as source string
-    if(!str_obj || !cstr || !str_obj->str) return -1; 
+
+int str_append(String *str_obj, char *cstr){
+    // based extensively on null terminated c-string as source string
+    if(!str_obj || !cstr) return -1;
+    int len_rval = cstr_len(cstr);
+    if (len_rval == -1) return -2;  
+    // size_t wrap-around avoidance test
+    if (str_obj->len >= SIZE_MAX - 1 || len_rval >SIZE_MAX - 1 - str_obj->len){
+        return -1; /*overflow: no room for len + len_rval + '\0'*/
+    }
+    size_t min_cap = str_obj->len + len_rval + 1; // 1 for '\0'
+    int res_rval = str_reserve(str_obj, min_cap);
+    if (res_rval < 0) return -2;
+
     while((str_obj->len+1) < str_obj->cap){
-        if(*cstr != '\0')   (str_obj->str)[str_obj->len++] = *(cstr++); // check if no unexpected behavour
+        if(*cstr != '\0')   (str_obj->str)[str_obj->len++] = *(cstr++);
         else break;
     }
+    str_obj->str[str_obj->len] = '\0';
+    return 0;
+}
+
+int str_append_n(size_t n, String *str_obj, char *cstr){
+    if(!str_obj || !cstr) return -1;
+    // size_t wrap-around avoidance test
+    if (str_obj->len >= SIZE_MAX - 1 || n >SIZE_MAX - 1 - str_obj->len){
+        return -1; /*overflow: no room for len + n + '\0'*/
+    }
+    size_t min_cap = str_obj->len + n + 1;
+    if (min_cap > str_obj->cap) {
+        int res_rval = str_reserve(str_obj, min_cap);
+        if(res_rval < 0) return -2;
+    }
+    for (size_t i=0; i<n;i++){
+        str_obj->str[str_obj->len+i] = cstr[i];
+    }
+    str_obj->len += n;
+    if (!str_obj->str) return -1;
     str_obj->str[str_obj->len] = '\0';
     return 0;
 }
